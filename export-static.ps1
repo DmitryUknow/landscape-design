@@ -7,7 +7,11 @@ $outputDir = Join-Path $project "docs"
 New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
 
 $html = (Invoke-WebRequest -UseBasicParsing "$siteUrl/").Content
-$css = (Invoke-WebRequest -UseBasicParsing "$siteUrl/app/globals.css").Content
+$compiledCss = Get-ChildItem -Path (Join-Path $project 'dist\client\_next\static\css') -Filter '*.css' |
+  Sort-Object LastWriteTime -Descending |
+  Select-Object -First 1
+if (-not $compiledCss) { throw 'Compiled CSS was not found. Run npm run build first.' }
+$css = [System.IO.File]::ReadAllText($compiledCss.FullName)
 
 $html = $html -replace '<link rel="stylesheet"[^>]+/>', "<style>$css</style>"
 $html = $html -replace '<link rel="modulepreload"[^>]+/?>', ''
